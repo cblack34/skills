@@ -1,0 +1,7 @@
+interface:
+  display_name: "Codebase Review"
+  short_description: "Read-only whole-codebase quality review that ends in a themed report."
+  default_prompt: "Use $codebase-review to review this repository at its current commit and write the triage report."
+
+policy:
+  allow_implicit_invocation: false
