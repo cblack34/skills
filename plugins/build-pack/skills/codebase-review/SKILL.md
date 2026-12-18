@@ -26,7 +26,7 @@ Read the standards in this order. A later source fills gaps; it never overrides 
 
 Where a local rule has no ID, map it to the core ID it instantiates or give it a `P-<slug>` ID, and list the mapping in the report. Where a local convention contradicts a core rule, the local one wins; report the conflict once as a `CONFLICT` entry instead of a finding per occurrence. If the repository has no local standards, say so in the report.
 
-Read `docs/engineering/review-ledger.md` if it exists. Its entries are accepted findings: columns `rule_id`, `path`, `symbol`, `reason`, `accepted`.
+Read `docs/engineering/review-ledger.md` if it exists. Its entries are accepted findings: columns `rule_id`, `path`, `symbol`, `reason`, `accepted`. Ledger paths are relative to the repository root; for a subdirectory review, prefix finding paths with that subdirectory before matching or proposing an entry.
 
 ## 1. Mechanical baseline
 
