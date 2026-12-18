@@ -4,7 +4,7 @@ Use this during an audit of an existing repository whose stack has a language pa
 
 ## 1. Measure the gap
 
-Run each Gate and CI report tool from the language pack against the repository at its current `main`, in a scratch copy, with the pack's settings applied. Record, per tool: the repository's current setting, the pack's setting, and the violation count with the files that hold them. A tool already configured at least as strictly as the pack is not a gap. A repository rule that is stricter than or extends the pack (an extra ruff rule, a banned import) stays.
+Run each Gate and CI report tool from the language pack against the repository at its current `main`, in a scratch copy, with the pack's settings applied. Record, per tool: the repository's current setting, the pack's setting, and the violation count with the files that hold them. Record also how CI runs it: blocking, non-blocking (`continue-on-error`), or not at all. A tool is not a gap only when it is configured at least as strictly as the pack and CI runs it in the pack's mode; matching settings alone do not make a gate. A repository rule that is stricter than or extends the pack (an extra ruff rule, a banned import) stays.
 
 ## 2. Decide fix or ratchet, per tool
 
