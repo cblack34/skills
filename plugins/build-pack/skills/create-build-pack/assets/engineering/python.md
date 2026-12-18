@@ -44,13 +44,14 @@ To check layering in report mode, write `forbidden` contracts in a scratch copy'
 
 ## Mutation testing
 
-Run `mutmut` only on the top source partitions, in a scratch copy, because it needs a `[tool.mutmut]` config and writes `mutants/` into the project root. Run `uv sync --locked` in the copy first. Scope it to a few modules and only the tests that cover them, or it runs the whole suite for every mutant:
+Run `mutmut` only on the top source partitions, in a scratch copy, because it needs a `[tool.mutmut]` config and writes `mutants/` into the project root. Run `uv sync --locked` in the copy first. Scope it with `only_mutate`. mutmut runs the suite once to map tests to functions, then runs only the tests that reach each mutant's function. `pytest_add_cli_args_test_selection` shortens that first run, but a mutant that only an excluded test would kill then shows as surviving. Use it only for a slow suite, and treat survivors as suspect.
 
 ```toml
 [tool.mutmut]
 source_paths = ["src/"]
 only_mutate = ["src/<package>/domain/rules.py"]
-pytest_add_cli_args_test_selection = ["tests/test_rules.py"]
+# Optional, for a slow suite only:
+# pytest_add_cli_args_test_selection = ["tests/test_rules.py"]
 ```
 
 ```bash
@@ -58,7 +59,7 @@ uv run --with mutmut mutmut run
 uv run --with mutmut mutmut results > "$OUT/mutmut.txt"
 ```
 
-`only_mutate` takes paths or globs ending in `.py` or `*`; `paths_to_mutate` and `tests_dir` are deprecated. Two modules with their tests took 9 seconds. A surviving mutant is a test gap only when the mutated behaviour matters, such as a refused value, not an error message's wording.
+`only_mutate` takes paths or globs ending in `.py` or `*`; `paths_to_mutate` and `tests_dir` are deprecated. Two modules took 9 seconds with the selection set. A surviving mutant is a test gap only when the mutated behaviour matters, such as a refused value, not an error message's wording.
 
 ## Python specifics
 
