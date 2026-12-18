@@ -63,12 +63,12 @@ uv run pytest
 
 Add `uv run lint-imports` and `import-linter` to the dev group when the pack's architecture has layering rules; write them as `forbidden` contracts under `[tool.importlinter]`. `pythonpath` is what lets tests import helper modules by bare name; without it, `importlib` mode fails to collect them.
 
-CI report steps, after the gate steps in the same job. They never fail the job:
+CI report steps, after the gate steps in the same job. They never fail the job. The coverage upload needs the job or workflow to grant `permissions: {contents: read, code-quality: write}`:
 
 ```yaml
 - name: Coverage
   if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-  uses: actions/upload-code-coverage@v1
+  uses: actions/upload-code-coverage@2b21a77928be8d5168c2b9581a67f2adbebacc52 # v1.4.4
   with:
     file: coverage.xml
     language: Python
