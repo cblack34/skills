@@ -104,7 +104,7 @@ The table is a design snapshot; `python.md` is the source of truth for Python co
 
 Keep hand-written boundary tests that enforce a semantic rule an import linter cannot express, such as "only one module sends non-GET HTTP to this API".
 
-Retrofitting a repo with existing violations needs a ratchet. Record today's violations as a baseline and gate only new ones, then shrink the baseline. For Python, `python.md` names the mechanism per tool: a growing `strict` path list for `pyright`, and `ruff --add-noqa` with a reason appended to each comment, plus `RUF100`, for a new ruff rule. Coverage is a CI report step and needs none. `create-build-pack`'s audit runs the retrofit (`references/retrofit.md`).
+Retrofitting a repo with existing violations needs a ratchet. Record today's violations as a baseline and gate only new ones, then shrink the baseline. For Python, `python.md` names the mechanism per tool: per-line `# pyright: ignore[<rule>]` comments with a reason, plus `reportUnnecessaryTypeIgnoreComment`, for `pyright`, and `ruff --add-noqa` with a reason appended to each comment, plus `RUF100`, for a new ruff rule. Coverage is a CI report step and needs none. `create-build-pack`'s audit runs the retrofit (`references/retrofit.md`).
 
 ## Later: changes to build-pack
 

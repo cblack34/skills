@@ -87,9 +87,9 @@ Add `coverage.xml` and `.coverage` to `.gitignore`.
 
 ## Ratchets
 
-For an existing repo whose violations do not fit one PR. Each ratchet gates new code at once and shrinks a recorded baseline. Tested with pyright 1.1.414 and ruff 0.17.6.
+For an existing repo whose violations do not fit one PR. Each ratchet gates new code at once and shrinks a recorded baseline. Tested with pyright 1.1.414 and later, and ruff 0.17.6.
 
-- **pyright strict:** keep `typeCheckingMode = "standard"` and list the clean parts in `strict` (directories, files, or globs, relative to the `pyproject.toml` directory), growing it as each part is cleared until it reads `["src"]`. A new file under a listed directory is strict at once. The baseline is everything not yet listed. A misspelled path, or one outside `include` or inside `exclude`, silently checks nothing, so confirm each entry matches files pyright checks.
+- **pyright strict:** set `strict = ["src"]` at once, so every new file is strict, and select `reportUnnecessaryTypeIgnoreComment = "error"`. Suppress each existing error with a per-line `# pyright: ignore[<rule>]` and a reason after it (`# pyright: ignore[reportUnknownVariableType]  gate baseline, see workflow.md`); a suppression that no longer suppresses anything then fails. The baseline is the count of those comments. The same comments cover a backlog of standard-mode errors, so no separate clean standard run is needed first. For a file with too many errors to annotate, `# pyright: basic` on its first line opts the whole file out; it lets new strict errors into that file unnoticed, so use it only as a stopgap and count it in the baseline.
 - **A new ruff rule:** run `ruff check --add-noqa` with the new rule selected, then append a reason to each added comment (`# noqa: C901  gate baseline, see workflow.md`). Select `RUF100` so a suppression that no longer suppresses anything fails. The baseline is the count of those comments. Prefer this to `per-file-ignores`: a per-file entry also lets new violations into that file unnoticed, and ruff cannot detect a stale one.
 - **Coverage, `deptry`, `jscpd`:** CI report steps; no ratchet. For a driver loaded by URL rather than import (such as `postgresql+psycopg`), ignore it with a reason: `[tool.deptry.per_rule_ignores]` `DEP002 = ["psycopg"]`.
 
