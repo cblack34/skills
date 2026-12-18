@@ -17,18 +17,18 @@ report to gate is a config change that needs approval.
 | `C-SMALL` | ruff `C90` (cyclomatic complexity) | Gate |
 | `C-SMALL`, `C-PARAMS` | ruff `PLR0912`, `PLR0913`, `PLR0915`. These count size, which is a smell, not a finding, so they never fail CI. | Report |
 | `C-TODO` | ruff `FIX`, `TD` | Gate |
-| `C-DEAD` | ruff `ERA001`; `vulture` | Gate (ruff); report (`vulture`) |
-| `D-EDGE` | `import-linter` contracts, or an AST import test | Gate |
-| Type safety | `pyright` with `typeCheckingMode = "standard"` and `strict = ["src"]`: strict on production code, standard on tests. In the one repo measured so far, untyped third-party libraries caused few strict errors; most came from the repo's own unannotated lambdas, empty literals, and `Any` narrowing. For an untyped library, add its stubs package, or keep it behind one adapter module with a per-line ignore that gives the reason. In an existing repo, run this as a report until the baseline is cleared. | Gate (new); report (retrofit) |
+| `C-DEAD` | ruff `ERA001`; `vulture`. Expect noise from framework-registered names and pydantic fields. | Gate (ruff); report (`vulture`) |
+| `D-EDGE` | `import-linter` `forbidden` contracts, or an AST import test. import-linter also catches indirect import chains, which a direct-import test misses. | Gate |
+| Type safety | `pyright` with `typeCheckingMode = "standard"` and `strict = ["src"]`: strict on production code, standard on tests. In the two repos measured so far, untyped third-party libraries caused few strict errors; most came from the repo's own code: unannotated lambdas, empty literals, `Any` narrowing, and untyped `dict` handling (in one, 40 of 43 errors). For an untyped library, add its stubs package, or keep it behind one adapter module with a per-line ignore that gives the reason. In an existing repo, run this as a report until the baseline is cleared. | Gate (new); report (retrofit) |
 | Unused dependencies | `deptry` | Report |
 | `C-DRY` | `jscpd` | Report |
 | Coverage | `pytest-cov`. A `fail_under` gate pushes agents to add tests, against `T-HAPPY`, so coverage only shows what runs. | Report |
-| `T-HAPPY`, `T-ONCE` | `mutmut` 3.x with `[tool.mutmut] source_paths = ["src/"]` (the code must be an installed package), on hotspot modules only | Report |
+| `T-HAPPY`, `T-ONCE` | `mutmut` 3.x on hotspot modules only; see [Mutation testing](#mutation-testing) | Report |
 | `T-TREE` | pytest `--import-mode=importlib`, so mirrored test files can share basenames. Tests that import helper modules by bare name then need `pythonpath = ["tests"]` in `[tool.pytest.ini_options]`. | Gate |
 
 ## Report-mode commands
 
-Smoke-tested on one repository: they leave the working tree and `uv.lock` unchanged. `vulture` and `deptry` exit non-zero when they report findings; that is not a failure. `jscpd` writes `jscpd-report.json`, whose `statistics` section gives the duplication percentage.
+Smoke-tested on two repositories: they leave the working tree and `uv.lock` unchanged. `vulture` and `deptry` exit non-zero when they report findings; that is not a failure. `jscpd` writes `jscpd-report.json`, whose `statistics` section gives the duplication percentage.
 
 ```bash
 uv run --locked --with ruff ruff check . --no-fix --no-cache --extend-select C90,PLR0912,PLR0913,PLR0915,FIX,TD,ERA --output-format concise --exit-zero > "$OUT/ruff.txt"
@@ -40,7 +40,26 @@ COVERAGE_FILE="$OUT/.coverage" uv run --locked --with pytest-cov pytest -q -p no
 grep -rn --include='*.py' -E '^\s*(async )?def test_' <test roots> > "$OUT/test-inventory.txt"
 ```
 
-Run `mutmut` only on the top source partitions, in a scratch copy of the repository, because it needs a `[tool.mutmut]` config.
+To check layering in report mode, write `forbidden` contracts in a scratch copy's `pyproject.toml` and run `uv run --with import-linter lint-imports`. A rule like "this package imports nothing else from the app" has no one-line form: list every sibling module in one `forbidden` contract.
+
+## Mutation testing
+
+Run `mutmut` only on the top source partitions, in a scratch copy, because it needs a `[tool.mutmut]` config and writes `mutants/` into the project root. Run `uv sync --locked` in the copy first. Scope it with `only_mutate`. mutmut runs the suite once to map tests to functions, then runs only the tests that reach each mutant's function. `pytest_add_cli_args_test_selection` shortens that first run, but a mutant that only an excluded test would kill then shows as surviving. Use it only for a slow suite, and treat survivors as suspect.
+
+```toml
+[tool.mutmut]
+source_paths = ["src/"]
+only_mutate = ["src/<package>/domain/rules.py"]
+# Optional, for a slow suite only:
+# pytest_add_cli_args_test_selection = ["tests/test_rules.py"]
+```
+
+```bash
+uv run --with mutmut mutmut run
+uv run --with mutmut mutmut results > "$OUT/mutmut.txt"
+```
+
+`only_mutate` takes paths or globs ending in `.py` or `*`; `paths_to_mutate` and `tests_dir` are deprecated. Two modules took 9 seconds with the selection set. A surviving mutant is a test gap only when the mutated behaviour matters, such as a refused value, not an error message's wording.
 
 ## Python specifics
 

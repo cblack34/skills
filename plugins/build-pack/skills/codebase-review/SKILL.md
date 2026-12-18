@@ -18,13 +18,13 @@ Status: pilot draft. Python only. Record the pilot measurements in the report te
 
 ## Standards, local first
 
-Read the standards in this order. A later source fills gaps; it never overrides an earlier one.
+Read the standards in this order. A later source fills gaps; it overrides an earlier one only as the conflict rule below allows.
 
 1. The repository's own rules: `AGENTS.md` family, `CLAUDE.md`, `CONTRIBUTING.md`, `docs/engineering/code-quality.md` or any style guide, and the lint and type-check configs.
 2. The language pack: [`../create-build-pack/assets/engineering/python.md`](../create-build-pack/assets/engineering/python.md).
 3. The core rules: [`../create-build-pack/assets/engineering/code-quality.md`](../create-build-pack/assets/engineering/code-quality.md).
 
-Where a local rule has no ID, map it to the core ID it instantiates or give it a `P-<slug>` ID, and list the mapping in the report. Where a local convention contradicts a core rule, the local one wins; report the conflict once as a `CONFLICT` entry instead of a finding per occurrence. If the repository has no local standards, say so in the report.
+Where a local rule has no ID, map it to the core ID it instantiates or give it a `P-<slug>` ID, and list the mapping in the report. When a local rule contradicts a core rule, check the local rule's stated reason. If it is a concrete constraint that still holds, the local rule wins and the clash is reported once as a `CONFLICT`. If it has no reason, or the reason no longer holds, the rule itself is the finding. Report it as a theme whose fix is to change the rule, and let the maintainer decide. If the repository has no local standards, say so in the report.
 
 Read `docs/engineering/review-ledger.md` if it exists. Its entries are accepted findings: columns `rule_id`, `path`, `symbol`, `reason`, `accepted`. Ledger paths are relative to the repository root; for a subdirectory review, prefix finding paths with that subdirectory before matching or proposing an entry.
 
@@ -33,14 +33,14 @@ Read `docs/engineering/review-ledger.md` if it exists. Its entries are accepted 
 Export every tracked file at the commit into a throwaway snapshot, using a scratch index so the repository's own index and working tree are untouched (`git archive` would drop `export-ignore` paths):
 
 ```bash
-mkdir -p "$OUT/src"
+mkdir -p "$OUT/snapshot"
 TOP=$(git -C "$REPO" rev-parse --show-toplevel)
-ROOT="$OUT/src/$(git -C "$REPO" rev-parse --show-prefix)"
+ROOT="$OUT/snapshot/$(git -C "$REPO" rev-parse --show-prefix)"
 GIT_INDEX_FILE="$OUT/index" git -C "$TOP" read-tree "$SHA"
-GIT_INDEX_FILE="$OUT/index" git -C "$TOP" --work-tree="$OUT/src" checkout-index -a
+GIT_INDEX_FILE="$OUT/index" git -C "$TOP" --work-tree="$OUT/snapshot" checkout-index -a
 ```
 
-The snapshot holds the whole repository; `$ROOT` is the reviewed tree inside it, which is `$OUT/src` itself unless the input was a subdirectory. From here on read only the snapshot, never the repository: the local standards from `$ROOT` and its ancestors up to `$OUT/src`, and the ledger from `$OUT/src`. Run the report-mode commands in the language pack ([`python.md`](../create-build-pack/assets/engineering/python.md#report-mode-commands)) from `$ROOT`, writing output to the output directory, so virtualenvs, caches, and bytecode land there and only committed files are scanned. Change nothing in the repository. Skip a tool that fails to run and record why. Run `mutmut` only on the top three source partitions after step 2, and only in a scratch copy of the snapshot, because it needs a `[tool.mutmut]` config. Tool output is input to the reviewers; it is not itself a finding list. A tool-reported problem becomes a finding only when it shows a pattern a rule names, such as duplication that crosses modules.
+The snapshot holds the whole repository; `$ROOT` is the reviewed tree inside it, which is `$OUT/snapshot` itself unless the input was a subdirectory. (Do not name the snapshot `src`: it collides with a repository's own `src/` layout and confuses reviewers.) From here on read only the snapshot, never the repository: the local standards from `$ROOT` and its ancestors up to `$OUT/snapshot`, and the ledger from `$OUT/snapshot`. Run the report-mode commands in the language pack ([`python.md`](../create-build-pack/assets/engineering/python.md#report-mode-commands)) from `$ROOT`, writing output to the output directory, so virtualenvs, caches, and bytecode land there and only committed files are scanned. Change nothing in the repository. Skip a tool that fails to run and record why. Run `mutmut` only on the top three source partitions after step 2, and only in a scratch copy of the snapshot, as the language pack describes, because it needs a `[tool.mutmut]` config and writes a `mutants/` directory. Tool output is input to the reviewers; it is not itself a finding list. A tool-reported problem becomes a finding only when it shows a pattern a rule names, such as duplication that crosses modules.
 
 ## 2. Map hotspots and partitions
 
@@ -54,30 +54,31 @@ It reads history from the repository at the SHA and line counts from the snapsho
 
 | Lens | Covers | Runs on |
 | --- | --- | --- |
-| `design` | `D-*`, boundary `P-*` rules | Source partitions |
-| `unit` | `C-*`, error handling, other `P-*` rules | Source partitions |
-| `tests` | `T-*` | Test partitions |
+| `source` | `D-*`, `C-*`, error handling, `P-*` rules | Source partitions |
+| `tests` | `T-*`, for problems inside the partition's files | Test partitions |
 | `cross` | Duplication and inconsistency across modules; `C-DRY`, `T-ONCE`, `T-TREE` | Once, whole repository, with the `jscpd` output, the partition list, and `test-inventory.txt`, so repeated tests across files are visible. The reviewer opens only the files those outputs cite, in full, and lists exactly those in Coverage |
 
-Within each kind, the top `ceil(n/3)` partitions (at least one, `n` being the count of that kind) by `rank_in_kind` get every lens that runs on that kind. (This arithmetic moves into the script after the pilot settles the numbers.) Every other partition gets one reviewer with its lenses merged; batch partitions under a quarter of `--max-lines` into one reviewer, up to `--max-lines` in total. When the test tree mirrors the source tree, give a test partition's reviewer the paths of the source it covers.
+Give each partition one reviewer. (Separate design and unit reviewers on the same partition duplicated most of each other's findings.) Batch partitions under a quarter of `--max-lines` into one reviewer, up to `--max-lines` in total, never mixing languages in a batch. Test-partition reviewers report problems inside their files only; repo-wide test themes (a flat test tree, shared fixtures copied between files, the same test repeated across files) belong to `cross`, which sees the whole inventory. When the test tree mirrors the source tree, give a test partition's reviewer the paths of the source it covers; when it is flat, skip that.
+
+Hotspot rank sets depth through context, not extra reviewers. For the top `ceil(n/3)` source partitions by `rank_in_kind` (at least one), grep the snapshot for the callers of the partition's modules and the tests that import them, and list up to 15 of those paths in the reviewer's prompt as context to read. Test partitions get no tiering. Rank also picks the `mutmut` targets.
 
 ## 4. Fan out reviewers
 
-Spawn one reviewer per partition and lens assignment, in parallel, each blind to the others. Reviewer precedence:
+Spawn the reviewers in parallel, each blind to the others. Reviewer precedence:
 
 1. This plugin's `codebase-reviewer` agent (`build-pack:codebase-reviewer` in Claude Code).
 2. Otherwise a fresh read-only subagent whose instructions are the body of `agents/codebase-reviewer.md` at the plugin root.
 3. Otherwise review the partitions one at a time in this context, and state that in the report.
 
-Build one shared prompt prefix and reuse it byte for byte: the snapshot path `$ROOT` as the code root (reviewers and skeptics read code only there, never in the original checkout) and the SHA, the standards in precedence order with the local-to-core ID mapping, the ledger, a per-file summary of the tool output (counts by rule and file), and the path of the output directory so reviewers can grep the raw files. Put the partition's file list and its lens last; they are the only parts that vary. Run every reviewer synchronously and do not end the turn while one is outstanding. Run one round only.
+Write one shared context file, `$OUT/prefix.md`, and start every reviewer prompt with an instruction to read it first. It holds the snapshot path `$ROOT` as the code root (reviewers and skeptics read code only there, never in the original checkout) and the SHA, the standards in precedence order with the local-to-core ID mapping, the ledger, a per-file summary of the tool output (counts by rule and file), and the path of the output directory so reviewers can grep the raw files. The prompt then gives the partition's file list, its lens, and for a hotspot its context paths; they are the only parts that vary. Wait for every reviewer to finish before step 5; if the harness runs them in the background, wait for each completion notice and do not end the turn while one is outstanding. Run one round only.
 
 ## 5. Verify
 
-Drop candidates that duplicate another reviewer's finding (same file, overlapping lines, same rule) or match a ledger entry (same `rule_id`, `path`, and enclosing symbol). Group the rest by file in batches of at most five. Give each batch one skeptic subagent (sonnet, read-only) with this instruction:
+Drop candidates that duplicate another reviewer's finding (same file, overlapping lines, same rule) or match a ledger entry (same `rule_id`, `path`, and enclosing symbol). Do not verify `Nit` candidates; list them as unverified in the report. Group the rest by module family (one directory, or the tests for it) in batches of at most ten. Give each batch one skeptic subagent (sonnet, read-only) with this instruction:
 
-> Try to refute each candidate. Read the cited code in full under `$ROOT`, not the excerpt. Check the claim against the cited rule's actual text and against the repository's local standards. Return `CONFIRMED` with the evidence, or `KILLED` with the reason. When uncertain, kill it. A `Blocking` candidate needs the strongest evidence.
+> Try to refute each candidate. Read the cited code in full under `$ROOT`, not the excerpt. Check the claim against the cited rule's actual text and against the repository's local standards. Return `CONFIRMED` with the evidence, `KILLED` with the reason, or `DECISION` when the claim stands or falls on a requirement the maintainer owns (an acceptance criterion or a local rule whose reason may no longer hold); quote that requirement. Kill a claim because a requirement demands the pattern only when the requirement's text says so. When uncertain, kill it. A `Blocking` candidate needs the strongest evidence.
 
-Keep only `CONFIRMED` findings. If a skeptic fails or runs out of turns, retry its batch once; if it fails again, report that batch's candidates as unverified, apart from the confirmed ones. Without subagents, apply the same instruction yourself, one batch at a time, and state in the report that verification was not independent. Count kills per lens for the report.
+Keep `CONFIRMED` findings, and report each `DECISION` as a question for the maintainer. If a skeptic fails or runs out of turns, retry its batch once; if it fails again, report that batch's candidates as unverified, apart from the confirmed ones. Without subagents, apply the same instruction yourself, one batch at a time, and state in the report that verification was not independent. Count kills per lens for the report.
 
 ## 6. Consolidate into themes
 

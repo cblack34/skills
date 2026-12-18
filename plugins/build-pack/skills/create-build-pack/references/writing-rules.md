@@ -47,6 +47,8 @@ Pair every “do not” with the approved behavior or decision path. A bare wall
 
 Give a one-line reason for architecture rules and causal dependencies so later agents can generalize. Avoid design-philosophy essays and history lessons.
 
+A rule that departs from established practice states its reason in the rule and the condition that would retire it ("until a second consumer exists"). Rules that restate established practice need no reason. Do not write rules for futures nobody has planned.
+
 ## 8. Place non-negotiables deliberately
 
 Summarize the few project invariants in `AGENTS.md`, explain them in the brief or design, and connect them to acceptance where verifiable. This bounded repetition is intentional; all other duplication should be removed.

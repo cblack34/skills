@@ -16,9 +16,13 @@
 
 Outcome: <Fix: first files to change | Codify: tool setting or rule text | Accept: proposed ledger entry | Watch: what would change the call>.
 
+## Questions for the maintainer
+
+- <`DECISION` verdict: the claim, the requirement it depends on, and the choice to make>.
+
 ## Conflicts between local and core rules
 
-- <local rule> vs `<core ID>`: <which wins and why it is reported once>.
+- <local rule> vs `<core ID>`: <the local rule's stated reason, whether it still holds, and which should change>.
 
 ## Standards used
 
@@ -31,13 +35,16 @@ Outcome: <Fix: first files to change | Codify: tool setting or rule text | Accep
 - Commit: <full SHA>. Partitions: <n source, n test>. Lenses: <per partition>.
 - Tools run: <tool: ran | skipped, reason>.
 - Files not reviewed: <path: reason, or "none">.
+- Unverified candidates: <`path:line` (rule): claim, for each Nit and each candidate of a batch that failed twice, or "none">.
 
 ## Appendix: pilot log
 
 | Measure | Value |
 | --- | --- |
 | Reviewer calls | |
-| Verifier calls | |
+| Verifier calls | <n, batch sizes> |
+| Unverified (Nits, failed batches) | |
+| Confirmed findings per tier | <hotspot partitions: n, of which n relied on a context path; other partitions: n> |
 | Findings / killed, per lens | |
 | Wall time | |
 | Partitions a reviewer could not finish | |
