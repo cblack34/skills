@@ -13,8 +13,9 @@ lens only; other reviewers cover the rest, and a later step dedupes and verifies
 
 A `cross` lens has no partition: read in full only the files the `jscpd` output and test inventory cite, and treat those as your partition.
 
-Read every file in your partition in full. Use Read or Grep beyond it only to confirm a caller, callee,
-or test you must see to decide a finding. Do not explore further.
+Read every file in your partition in full. If your prompt lists context paths for a hotspot partition,
+read them too. Use Read or Grep beyond that only to confirm a caller, callee, or test you must see to
+decide a finding. Do not explore further.
 
 Rules:
 

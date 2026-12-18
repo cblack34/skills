@@ -11,7 +11,7 @@ All decisions below are agreed. Open items are listed after the table.
 | # | Decision | Agreed | Alternative and its cost |
 | --- | --- | --- | --- |
 | 1 | Where the skill lives | Inside `build-pack`, as a fourth skill | A new plugin. It cannot read `build-pack` files, because installed plugins cannot reference sibling directories (`AGENTS.md`), so it must bundle its own copy of the standards and the reviewer. Two copies drift unless `scripts/validate.py` checks they match. |
-| 2 | Which standards the review applies | Local first: the target repo's own standards, then the bundled language pack (`python.md`), then the bundled core. Local means `docs/engineering/code-quality.md` in a build-pack repo; in any other repo, `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, any style guide, and the lint and type-check configs. Where a local convention contradicts a core rule, the local one wins and the report names the conflict once instead of filing a finding per occurrence. A repo with no local standards gets the bundled ones, and the report says so. | Bundled core only. Simpler, but it ignores a repo's project rules (`P-*`), which carry much of the value. |
+| 2 | Which standards the review applies | Local first: the target repo's own standards, then the bundled language pack (`python.md`), then the bundled core. Local means `docs/engineering/code-quality.md` in a build-pack repo; in any other repo, `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, any style guide, and the lint and type-check configs. Where a local rule contradicts a core rule, the local one wins only when its stated reason is a concrete constraint that still holds, and the report names the conflict once instead of filing a finding per occurrence. Otherwise the rule itself is the finding. A repo with no local standards gets the bundled ones, and the report says so. | Bundled core only. Simpler, but it ignores a repo's project rules (`P-*`), which carry much of the value. |
 | 3 | Rule identity | Mnemonic IDs on the existing bullets (`D-SRP`, `C-TODO`) | Numbered IDs (`CQ-014`). Stable but unreadable in a finding, and renumbering breaks old ledgers. |
 | 4 | Finding format | Extend `pr-finder`'s fields, shared by `pr-finder`, `design-reviewer`, and the new `codebase-reviewer` | A fourth format. The repo already has two: `pr-finder` fields and the `design-reviewer` receipt line. |
 | 5 | Ledger of accepted findings | One `docs/engineering/review-ledger.md` table in the target repo, with columns `rule_id`, `path`, `symbol`, `reason`, `accepted`. A finding matches an entry on `rule_id` + `path` + enclosing symbol, not line numbers, which move. | No ledger. Every rerun resurrects findings the team already accepted, the failure `pr-review` Phase 4 dedupes against. |
@@ -29,9 +29,9 @@ codebase-review (skill, orchestrator)
   0  scope: freeze SHA, read AGENTS.md family and standards, pick effort
   1  mechanical baseline: run the language pack's tools in report-only mode
   2  map: size, churn, complexity, coverage -> hotspot rank
-  3  partition: packages (vertical); lens count per package set by hotspot rank
-  4  fan out: codebase-reviewer agent per partition+lens, findings in the schema
-  5  verify: skeptic agent per file group, CONFIRMED or KILLED
+  3  partition: packages (vertical); hotspot rank sets each package's context depth
+  4  fan out: one codebase-reviewer agent per partition, plus one cross, findings in the schema
+  5  verify: skeptic agent per module-family batch, CONFIRMED, KILLED or DECISION
   6  consolidate: dedupe, drop ledger matches, cluster into themes
   7  report: themes with proposed outcome, coverage receipt
      STOP. The user and agent decide what becomes a task.
@@ -78,9 +78,9 @@ Opinion about which tests matter needs a measurement behind it. Coverage shows w
 
 The partition unit is a package or directory of at most about 2,000 lines. A reviewer judging cohesion needs the whole package, so this is larger than `pr-review`'s 400-line chunk. The pilot measures whether recall drops at this size.
 
-The review uses four lenses. A design-and-boundaries lens covers `D-*` and boundary `P-*` rules. A unit-level lens covers `C-*` and error handling. A tests lens runs on test partitions only. A cross-cutting consistency and duplication lens runs once over the whole repo with the `jscpd` output as input. Hotspot rank sets depth. The top third of partitions gets every applicable lens. The rest get one merged lens.
+The review uses three lenses. A source lens covers `D-*`, `C-*`, error handling and `P-*` rules. A tests lens runs on test partitions only, for problems inside their files. A cross-cutting consistency and duplication lens runs once over the whole repo with the `jscpd` output and the test inventory as input, and owns repo-wide test themes. The pilot first split the source lens into design and unit lenses on the top third of partitions; on the highest-ranked partition, 3 of the unit reviewer's 5 findings repeated the design reviewer's, so they were merged. Hotspot rank now sets depth through context: the top third of source partitions get their callers and covering tests listed for the reviewer to read. The next pilot compares confirmed findings per tier; if hotspots show no lift, rank only orders the work and picks the mutation-testing targets.
 
-For a service with about 11,000 source lines and a test tree about 1.7 times that, this gives about 15 partitions and roughly 23 finder calls plus 8 to 12 verifier calls. Chunking at 400 lines with 4 to 7 lenses would need 100 to 190 calls.
+For a service with about 11,000 source lines and a test tree about 1.7 times that, this gives about 15 partitions and roughly 16 reviewer calls (one per partition, after batching small ones, plus one cross) and 7 to 10 verifier calls. Chunking at 400 lines with 4 to 7 lenses would need 100 to 190 calls.
 
 ## Mechanical layer
 

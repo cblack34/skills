@@ -13,7 +13,7 @@ The implementation skill is manual-only. It prepares reviewed, green PRs, but on
 
 ## Agents
 
-- `agents/codebase-reviewer.md` — read-only reviewer for one partition and lens of a `codebase-review` run. Returns findings in the shared schema; never edits or posts.
+- `agents/codebase-reviewer.md` — read-only reviewer for one partition of a `codebase-review` run. Returns findings in the shared schema; never edits or posts.
 - `agents/design-reviewer.md` — read-only, fresh-context design reviewer spawned by `refactor-before-handoff`. Returns a receipt to the implementation lead; never edits or posts to GitHub. Generated packs document a fallback (fresh read-only sub-agent or human review) for harnesses without plugin agents.
 
 ## Development

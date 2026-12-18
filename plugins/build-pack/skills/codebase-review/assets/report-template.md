@@ -44,6 +44,7 @@ Outcome: <Fix: first files to change | Codify: tool setting or rule text | Accep
 | Reviewer calls | |
 | Verifier calls | <n, batch sizes> |
 | Unverified (Nits, failed batches) | |
+| Confirmed findings per tier | <hotspot partitions: n, of which n relied on a context path; other partitions: n> |
 | Findings / killed, per lens | |
 | Wall time | |
 | Partitions a reviewer could not finish | |

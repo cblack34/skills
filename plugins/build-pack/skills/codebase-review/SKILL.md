@@ -60,6 +60,8 @@ It reads history from the repository at the SHA and line counts from the snapsho
 
 Give each partition one reviewer. (Separate design and unit reviewers on the same partition duplicated most of each other's findings.) Batch partitions under a quarter of `--max-lines` into one reviewer, up to `--max-lines` in total, never mixing languages in a batch. Test-partition reviewers report problems inside their files only; repo-wide test themes (a flat test tree, shared fixtures copied between files, the same test repeated across files) belong to `cross`, which sees the whole inventory. When the test tree mirrors the source tree, give a test partition's reviewer the paths of the source it covers; when it is flat, skip that.
 
+Hotspot rank sets depth through context, not extra reviewers. For the top `ceil(n/3)` source partitions by `rank_in_kind` (at least one), grep the snapshot for the callers of the partition's modules and the tests that import them, and list up to 15 of those paths in the reviewer's prompt as context to read. Test partitions get no tiering. Rank also picks the `mutmut` targets.
+
 ## 4. Fan out reviewers
 
 Spawn the reviewers in parallel, each blind to the others. Reviewer precedence:
@@ -68,7 +70,7 @@ Spawn the reviewers in parallel, each blind to the others. Reviewer precedence:
 2. Otherwise a fresh read-only subagent whose instructions are the body of `agents/codebase-reviewer.md` at the plugin root.
 3. Otherwise review the partitions one at a time in this context, and state that in the report.
 
-Write one shared context file, `$OUT/prefix.md`, and start every reviewer prompt with an instruction to read it first. It holds the snapshot path `$ROOT` as the code root (reviewers and skeptics read code only there, never in the original checkout) and the SHA, the standards in precedence order with the local-to-core ID mapping, the ledger, a per-file summary of the tool output (counts by rule and file), and the path of the output directory so reviewers can grep the raw files. The prompt then gives the partition's file list and its lens; they are the only parts that vary. Wait for every reviewer to finish before step 5; if the harness runs them in the background, wait for each completion notice and do not end the turn while one is outstanding. Run one round only.
+Write one shared context file, `$OUT/prefix.md`, and start every reviewer prompt with an instruction to read it first. It holds the snapshot path `$ROOT` as the code root (reviewers and skeptics read code only there, never in the original checkout) and the SHA, the standards in precedence order with the local-to-core ID mapping, the ledger, a per-file summary of the tool output (counts by rule and file), and the path of the output directory so reviewers can grep the raw files. The prompt then gives the partition's file list, its lens, and for a hotspot its context paths; they are the only parts that vary. Wait for every reviewer to finish before step 5; if the harness runs them in the background, wait for each completion notice and do not end the turn while one is outstanding. Run one round only.
 
 ## 5. Verify
 
