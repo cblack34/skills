@@ -1,6 +1,7 @@
 """Rank hotspots and cut a repository into review partitions.
 
-Usage: python3 map_repo.py <repo> [--max-lines 2000] [--since "12 months ago"]
+Usage: python3 map_repo.py <repo> [--rev HEAD] [--src <dir>] [--max-lines 2000] [--since "12 months ago"]
+Reads history from <repo> at --rev; counts lines in <dir> (default <repo>), a checkout of that revision.
 Prints JSON: source partitions, then test partitions, each sorted by hotspot score with a rank_in_kind.
 A partition holds about --max-lines lines; a single larger file stays whole.
 """
@@ -67,7 +68,7 @@ def summarize(files: dict[str, int], churn: Counter[str], max_lines: int) -> lis
         kind = "test" if is_test(group[0]) else "source"
         out.append(
             {
-                "root": os.path.commonpath([str(PurePosixPath(p).parent) for p in group]),
+                "root": os.path.commonpath([str(PurePosixPath(p).parent) for p in group]) or ".",
                 "kind": kind,
                 "rank_in_kind": rank[kind],
                 "lines": sum(files[p] for p in group),
@@ -80,22 +81,25 @@ def summarize(files: dict[str, int], churn: Counter[str], max_lines: int) -> lis
 
 
 def git(repo: str, *args: str) -> str:
-    return subprocess.run(["git", "-C", repo, "-c", "core.quotepath=off", *args], check=True, capture_output=True, text=True).stdout
+    return subprocess.run(["git", "-C", repo, *args], check=True, capture_output=True, text=True).stdout
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("repo")
+    ap.add_argument("--rev", default="HEAD")
+    ap.add_argument("--src")
     ap.add_argument("--max-lines", type=int, default=2000)
     ap.add_argument("--since", default="12 months ago")
     a = ap.parse_args()
+    src = a.src or a.repo
     files: dict[str, int] = {}
-    for path in git(a.repo, "ls-files").splitlines():
+    for path in git(a.repo, "ls-tree", "-r", "-z", "--name-only", a.rev).split("\0"):
         if PurePosixPath(path).suffix in SOURCE_SUFFIXES:
-            with open(os.path.join(a.repo, path), encoding="utf-8", errors="replace") as f:
+            with open(os.path.join(src, path), encoding="utf-8", errors="replace") as f:
                 files[path] = sum(1 for _ in f)
-    log = git(a.repo, "log", f"--since={a.since}", "--name-only", "--format=")
-    churn = Counter(line for line in log.splitlines() if line in files)
+    log = git(a.repo, "log", f"--since={a.since}", "--relative", "-z", "--name-only", "--format=", a.rev)
+    churn = Counter(path for path in log.split("\0") if path in files)
     print(json.dumps(summarize(files, churn, a.max_lines), indent=2))
 
 

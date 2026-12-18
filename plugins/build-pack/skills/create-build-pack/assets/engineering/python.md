@@ -31,9 +31,9 @@ report to gate is a config change that needs approval.
 Smoke-tested on one repository: they leave the working tree and `uv.lock` unchanged. `vulture` and `deptry` exit non-zero when they report findings; that is not a failure. `jscpd` writes `jscpd-report.json`, whose `statistics` section gives the duplication percentage.
 
 ```bash
-uv run --locked --with ruff ruff check . --extend-select C90,PLR0912,PLR0913,PLR0915,FIX,TD,ERA --output-format concise --exit-zero > "$OUT/ruff.txt"
+uv run --locked --with ruff ruff check . --no-fix --no-cache --extend-select C90,PLR0912,PLR0913,PLR0915,FIX,TD,ERA --output-format concise --exit-zero > "$OUT/ruff.txt"
 uv run --locked pyright --outputjson > "$OUT/pyright.json"
-uvx vulture <source roots> --min-confidence 80 > "$OUT/vulture.txt"
+uvx vulture <source roots> --min-confidence 60 > "$OUT/vulture.txt"
 uv run --locked --with deptry deptry . --known-first-party <package> > "$OUT/deptry.txt" 2>&1
 npx --yes jscpd --silent --reporters json --output "$OUT/jscpd" <source roots> <test roots>
 COVERAGE_FILE="$OUT/.coverage" uv run --locked --with pytest-cov pytest -q -p no:cacheprovider --cov=<package> --cov-report=json:"$OUT/coverage.json"

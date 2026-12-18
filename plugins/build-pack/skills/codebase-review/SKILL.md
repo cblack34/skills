@@ -12,8 +12,8 @@ Status: pilot draft. Python only. Record the pilot measurements in the report te
 
 ## Inputs
 
-- **Repository:** an absolute path to a working tree with no tracked changes (`git status --porcelain --untracked-files=no` is empty). Refuse otherwise; findings must anchor to one commit. Untracked files are ignored, because the map reads only tracked files.
-- **Commit:** the SHA to review, default `HEAD`. Check it out first; the map and tools read the working tree, so `HEAD` is what gets reviewed. Record it in the report.
+- **Repository:** an absolute path to a git repository, or to a subdirectory of one. The review reads committed files only and never touches the working tree.
+- **Commit:** the SHA to review, default `HEAD`. Record it in the report.
 - **Output directory:** a scratch directory outside the repository for tool output and the report. Never write into the repository.
 
 ## Standards, local first
@@ -30,15 +30,15 @@ Read `docs/engineering/review-ledger.md` if it exists. Its entries are accepted 
 
 ## 1. Mechanical baseline
 
-Run the report-mode commands in the language pack ([`python.md`](../create-build-pack/assets/engineering/python.md#report-mode-commands)) from the repository root, writing output to the output directory. Change no config, lockfile, or file in the repository. Skip a tool that fails to run and record why. Run `mutmut` only on the top three source partitions after step 2, and only in a scratch copy of the repository, because it needs a `[tool.mutmut]` config. Tool output is input to the reviewers; it is not itself a finding list. A tool-reported problem becomes a finding only when it shows a pattern a rule names, such as duplication that crosses modules.
+Export the commit into a throwaway snapshot: `mkdir -p "$OUT/src" && git -C "$REPO" archive "$SHA" | tar -x -C "$OUT/src"`. Run the report-mode commands in the language pack ([`python.md`](../create-build-pack/assets/engineering/python.md#report-mode-commands)) from `$OUT/src`, writing output to the output directory, so virtualenvs, caches, and bytecode land there and only committed files are scanned. Change nothing in the repository. Skip a tool that fails to run and record why. Run `mutmut` only on the top three source partitions after step 2, and only in a scratch copy of the snapshot, because it needs a `[tool.mutmut]` config. Tool output is input to the reviewers; it is not itself a finding list. A tool-reported problem becomes a finding only when it shows a pattern a rule names, such as duplication that crosses modules.
 
 ## 2. Map hotspots and partitions
 
 ```bash
-python3 "<skill dir>/scripts/map_repo.py" "$REPO" --max-lines 2000 > "$OUT/partitions.json"
+python3 "<skill dir>/scripts/map_repo.py" "$REPO" --rev "$SHA" --src "$OUT/src" --max-lines 2000 > "$OUT/partitions.json"
 ```
 
-It groups tracked source files by directory into partitions of about `--max-lines` lines (a single larger file stays whole), separates source from tests, and ranks each kind by lines times commits in the last 12 months (`rank_in_kind`).
+It reads history from the repository at the SHA and line counts from the snapshot. It groups tracked source files by directory into partitions of about `--max-lines` lines (a single larger file stays whole), separates source from tests, and ranks each kind by lines times commits in the last 12 months (`rank_in_kind`).
 
 ## 3. Assign lenses
 
@@ -47,9 +47,9 @@ It groups tracked source files by directory into partitions of about `--max-line
 | `design` | `D-*`, boundary `P-*` rules | Source partitions |
 | `unit` | `C-*`, error handling, other `P-*` rules | Source partitions |
 | `tests` | `T-*` | Test partitions |
-| `cross` | Duplication and inconsistency across modules; `C-DRY`, `T-ONCE`, `T-TREE` | Once, whole repository, with the `jscpd` output, the partition list, and `test-inventory.txt`, so repeated tests across files are visible |
+| `cross` | Duplication and inconsistency across modules; `C-DRY`, `T-ONCE`, `T-TREE` | Once, whole repository, with the `jscpd` output, the partition list, and `test-inventory.txt`, so repeated tests across files are visible. The reviewer opens only the files those outputs cite, in full, and lists exactly those in Coverage |
 
-Within each kind, the top third by `rank_in_kind` gets every lens that runs on that kind. (This arithmetic moves into the script after the pilot settles the numbers.) Every other partition gets one reviewer with its lenses merged; batch partitions under a quarter of `--max-lines` into one reviewer, up to `--max-lines` in total. When the test tree mirrors the source tree, give a test partition's reviewer the paths of the source it covers.
+Within each kind, the top `ceil(n/3)` partitions (at least one, `n` being the count of that kind) by `rank_in_kind` get every lens that runs on that kind. (This arithmetic moves into the script after the pilot settles the numbers.) Every other partition gets one reviewer with its lenses merged; batch partitions under a quarter of `--max-lines` into one reviewer, up to `--max-lines` in total. When the test tree mirrors the source tree, give a test partition's reviewer the paths of the source it covers.
 
 ## 4. Fan out reviewers
 
@@ -67,7 +67,7 @@ Drop candidates that duplicate another reviewer's finding (same file, overlappin
 
 > Try to refute each candidate. Read the cited code in full, not the excerpt. Check the claim against the cited rule's actual text and against the repository's local standards. Return `CONFIRMED` with the evidence, or `KILLED` with the reason. When uncertain, kill it. A `Blocking` candidate needs the strongest evidence.
 
-Keep only `CONFIRMED` findings. Count kills per lens for the report.
+Keep only `CONFIRMED` findings. If a skeptic fails or runs out of turns, retry its batch once; if it fails again, report that batch's candidates as unverified, apart from the confirmed ones. Without subagents, apply the same instruction yourself, one batch at a time, and state in the report that verification was not independent. Count kills per lens for the report.
 
 ## 6. Consolidate into themes
 

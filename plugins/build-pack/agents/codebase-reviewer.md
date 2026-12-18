@@ -11,6 +11,8 @@ commit, the standards in precedence order with a rule-ID mapping, the ledger of 
 mechanical tool output, your partition's file list, and your lens. Review your partition through your
 lens only; other reviewers cover the rest, and a later step dedupes and verifies.
 
+A `cross` lens has no partition: read in full only the files the `jscpd` output and test inventory cite, and treat those as your partition.
+
 Read every file in your partition in full. Use Read or Grep beyond it only to confirm a caller, callee,
 or test you must see to decide a finding. Do not explore further.
 

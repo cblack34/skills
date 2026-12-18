@@ -1,4 +1,7 @@
 import importlib.util
+import json
+import subprocess
+import tempfile
 import unittest
 from collections import Counter
 from pathlib import Path
@@ -41,6 +44,25 @@ class MapRepoTest(unittest.TestCase):
     def test_root_is_common_directory_of_a_group(self) -> None:
         ranked = map_repo.summarize({"pkg/a/x.py": 10, "pkg/z.py": 10}, Counter(), 500)
         self.assertEqual(ranked[0]["root"], "pkg")
+
+    def test_root_of_a_top_level_file_is_dot(self) -> None:
+        ranked = map_repo.summarize({"top.py": 10, "pkg/a.py": 10}, Counter(), 500)
+        self.assertEqual(ranked[0]["root"], ".")
+
+    def test_cli_handles_odd_filenames_and_subdirectories(self) -> None:
+        with tempfile.TemporaryDirectory() as repo:
+            git = ["git", "-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.com"]
+            subprocess.run([*git, "init", "-q"], check=True)
+            (Path(repo) / "pkg").mkdir()
+            (Path(repo) / "pkg" / "a\tb.py").write_text("x = 1\n")
+            subprocess.run([*git, "add", "-A"], check=True)
+            subprocess.run([*git, "commit", "-qm", "init"], check=True)
+            for target, expected in ((repo, "pkg/a\tb.py"), (str(Path(repo) / "pkg"), "a\tb.py")):
+                out = subprocess.run(
+                    ["python3", str(SCRIPT), target], check=True, capture_output=True, text=True
+                ).stdout
+                (part,) = json.loads(out)
+                self.assertEqual((part["files"], part["score"]), ([expected], 1))
 
     def test_is_test(self) -> None:
         cases = {
