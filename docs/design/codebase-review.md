@@ -20,7 +20,7 @@ All decisions below are agreed. Open items are listed after the table.
 | 8 | Reviewer agent | A sibling `codebase-reviewer` agent. The checklist moves out of `design-reviewer` into the standards file, so neither agent duplicates it. | A mode parameter on `design-reviewer`. One agent, but two input contracts in one prompt, and it stops today when no changed-file list is given. |
 | 9 | Uncle Bob vs. Arjan tie-breaks | `D-ABS` (Uncle Bob), `C-SMALL` (length is a smell, never a finding alone), `D-FUNC` (functions unless state or a Protocol) | Leave them to reviewer judgment. Reviewers then contradict each other. |
 
-Open until the pilot: partition size, the lens set, whether `import-linter` replaces hand-written import tests. Open until after the pilot: the ratchet mechanism per tool, how `create-build-pack` copies the language pack into generated packs (the core's reference to a language pack is conditional, so nothing dangles meanwhile), the TS tool picks, and where shared standards files live inside `build-pack` (see [Later](#later-changes-to-build-pack)).
+Open until after the pilot: the ratchet mechanism per tool (retrofit mode), the TS tool picks, and where shared standards files live inside `build-pack` (see [Later](#later-changes-to-build-pack)).
 
 ## How the parts fit
 
@@ -98,7 +98,7 @@ The table is a design snapshot; `python.md` is the source of truth for Python co
 | Dead code and unused dependencies | `vulture`, `deptry` | `knip` |
 | Duplication | `jscpd` | `jscpd` |
 | Dependency direction | `import-linter` | `dependency-cruiser` |
-| Coverage (report only: a gate pushes agents to add tests) | `pytest-cov` | `vitest --coverage` |
+| Coverage (CI report: shown on the PR, never a gate) | `pytest-cov` | `vitest --coverage` |
 | Mutation (hotspots only) | `mutmut` | Stryker |
 | Churn and hotspots | `git log` script | Same |
 
@@ -108,11 +108,11 @@ Retrofitting a repo with existing violations needs a ratchet. Record today's vio
 
 ## Later: changes to build-pack
 
-The language pack is the seam the next `build-pack` change uses. `create-build-pack` copies it so a new pack's definition of done includes the gates from day one. A retrofit path reads it to audit an existing repo, then proposes a config PR with a ratchet; it most likely extends `create-build-pack`'s existing audit mode. `codebase-review` reads it for step 1. Three skills then read the standards files, so they may belong at the plugin root rather than inside `create-build-pack/assets/`; decide when the review skill is written.
+The language pack is the seam the next `build-pack` change uses. `create-build-pack` reads it so a new pack's definition of done includes the gates from day one. A retrofit path reads it to audit an existing repo, then proposes a config PR with a ratchet; it most likely extends `create-build-pack`'s existing audit mode. `codebase-review` reads it for step 1. Three skills then read the standards files, so they may belong at the plugin root rather than inside `create-build-pack/assets/`; decide when the review skill is written.
 
 Follow-ups for later PRs:
 
-- `create-build-pack` copies the language pack for the repo's language and fills the `P-*` IDs.
+- `create-build-pack` fills new packs' definition of done and CI from the language pack's gate and CI report rows (done for Python). Retrofit mode for existing repos follows.
 - `design-reviewer` and `pr-finder` cite `rule_id`, and `design-reviewer`'s single-implementation check changes per `D-ABS`.
 - The workflow asset's design-pass checklist points at the rule IDs instead of restating them.
 - `pr-review` cites rule IDs by reading the installed `build-pack` plugin's standards when it can find them, and falls back to its current behavior when `build-pack` is missing. `AGENTS.md` discourages cross-plugin references, so this is an optional read, never a dependency.

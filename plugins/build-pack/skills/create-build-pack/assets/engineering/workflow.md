@@ -155,7 +155,7 @@ The **address → reply → resolve** flow is mandatory regardless of reviewer:
 CI must run the `AGENTS.md` verification commands on every PR. If the repository lacks CI, the implementation lead must propose CI bootstrap as the first code-bearing delivery unit. That initial PR is gated by complete local verification and review because CI does not yet exist; every later merge requires green CI. Keep CI minimal and do not spend CI time on artifacts nobody consumes. Required-status enforcement may be unavailable on the repository plan, so “never integrate on red CI” remains mandatory agent discipline even without a server-side gate.
 
 <!-- PROJECT-FILL: CI specifics
-Record the CI provider, exact workflow, and any project-specific jobs. Delete this comment.
+Record the CI provider, exact workflow, and any project-specific jobs. List the gate commands (blocking) and the CI report steps (shown on the PR, never blocking) from the stack's language pack, and the dev dependencies the CI bootstrap unit installs. Delete this comment.
 -->
 
 ## Final verification

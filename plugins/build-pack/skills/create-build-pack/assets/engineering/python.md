@@ -4,9 +4,11 @@ Maps the rule IDs in [`code-quality.md`](code-quality.md) to the Python tools an
 them. A rule a tool enforces needs no review finding: fix the tool output instead. Rules not listed here
 are judgment rules.
 
-Two modes. **Gate**: the tool runs in CI and the definition of done. **Report**: the tool runs ad hoc
-(`uv run --with <tool> ...`) during a whole-codebase review and changes no config. Moving a tool from
-report to gate is a config change that needs approval.
+Three modes. **Gate**: the tool runs in CI and the definition of done, and a failure blocks the merge.
+**CI report**: the tool runs in CI and shows its result on the PR, but never blocks. **Report**: the tool
+runs ad hoc (`uv run --with <tool> ...`) during a whole-codebase review only and changes no config.
+Moving a tool to a stricter mode in an existing repo is a config change that needs approval. A new
+pack adopts the Gate and CI report rows from day one; see [Gate and CI report setup](#gate-and-ci-report-setup).
 
 ## Tools and rule IDs
 
@@ -16,15 +18,72 @@ report to gate is a config change that needs approval.
 | Core lint | ruff `E`, `F`, `I`, `B`, `UP`, `SIM` | Gate |
 | `C-SMALL` | ruff `C90` (cyclomatic complexity) | Gate |
 | `C-SMALL`, `C-PARAMS` | ruff `PLR0912`, `PLR0913`, `PLR0915`. These count size, which is a smell, not a finding, so they never fail CI. | Report |
-| `C-TODO` | ruff `FIX`, `TD` | Gate |
-| `C-DEAD` | ruff `ERA001`; `vulture`. Expect noise from framework-registered names and pydantic fields. | Gate (ruff); report (`vulture`) |
+| `C-TODO` | ruff `FIX`. It flags every `TODO` and `FIXME`, so ruff's `TD` format rules add nothing. | Gate |
+| `C-DEAD` | ruff `ERA001`, which can mistake a prose comment for code; suppress one with `# noqa: ERA001` and a reason. `vulture`, noisy on framework-registered names and pydantic fields. | Gate (ruff); report (`vulture`) |
 | `D-EDGE` | `import-linter` `forbidden` contracts, or an AST import test. import-linter also catches indirect import chains, which a direct-import test misses. | Gate |
 | Type safety | `pyright` with `typeCheckingMode = "standard"` and `strict = ["src"]`: strict on production code, standard on tests. In the two repos measured so far, untyped third-party libraries caused few strict errors; most came from the repo's own code: unannotated lambdas, empty literals, `Any` narrowing, and untyped `dict` handling (in one, 40 of 43 errors). For an untyped library, add its stubs package, or keep it behind one adapter module with a per-line ignore that gives the reason. In an existing repo, run this as a report until the baseline is cleared. | Gate (new); report (retrofit) |
-| Unused dependencies | `deptry` | Report |
-| `C-DRY` | `jscpd` | Report |
-| Coverage | `pytest-cov`. A `fail_under` gate pushes agents to add tests, against `T-HAPPY`, so coverage only shows what runs. | Report |
+| Unused dependencies | `deptry` | CI report |
+| `C-DRY` | `jscpd` | CI report |
+| Coverage | `pytest-cov`, posted on the PR as before and after. Happy-path tests that cover each boundary and failure once usually reach about 80%, so expect that level; a drop points to untested behaviour. No `fail_under`: chasing a number past that level is how agents pad the suite, against `T-HAPPY`. | CI report |
 | `T-HAPPY`, `T-ONCE` | `mutmut` 3.x on hotspot modules only; see [Mutation testing](#mutation-testing) | Report |
 | `T-TREE` | pytest `--import-mode=importlib`, so mirrored test files can share basenames. Tests that import helper modules by bare name then need `pythonpath = ["tests"]` in `[tool.pytest.ini_options]`. | Gate |
+
+## Gate and CI report setup
+
+For a new Python pack. These settings and commands were smoke-tested on one repository; a project with no violations passes them as written. Pin every GitHub Action to a commit SHA.
+
+```toml
+[dependency-groups]
+dev = ["ruff", "pyright", "pytest", "pytest-cov", "deptry"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "C90", "FIX", "ERA001"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.pyright]
+typeCheckingMode = "standard"
+strict = ["src"]
+
+[tool.pytest.ini_options]
+addopts = ["--import-mode=importlib", "--cov=<package>", "--cov-report=term", "--cov-report=xml"]
+pythonpath = ["tests"]
+```
+
+Gate commands, in this order. They are the definition of done, character-identical in `AGENTS.md`, `acceptance.md`, and CI:
+
+```bash
+uv sync --locked
+uv run ruff format --check .
+uv run ruff check .
+uv run pyright
+uv run pytest
+```
+
+Add `uv run lint-imports` and `import-linter` to the dev group when the pack's architecture has layering rules; write them as `forbidden` contracts under `[tool.importlinter]`. `pythonpath` is what lets tests import helper modules by bare name; without it, `importlib` mode fails to collect them.
+
+CI report steps, after the gate steps in the same job. They never fail the job. The coverage upload needs the job or workflow to grant `permissions: {contents: read, code-quality: write}`, plus `pull-requests: read` when CI also runs on branch pushes. Run the workflow on pull requests and on pushes to the default branch (`on: {pull_request: {}, push: {branches: [main]}}`): the PR's coverage comparison uses the default branch's last upload as its baseline, so without the push trigger there is nothing to compare against:
+
+```yaml
+- name: Coverage
+  if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+  uses: actions/upload-code-coverage@2b21a77928be8d5168c2b9581a67f2adbebacc52 # v1.4.4
+  with:
+    file: coverage.xml
+    language: Python
+    label: code-coverage/pytest
+    fail-on-error: false
+  continue-on-error: true
+- name: Unused dependencies
+  continue-on-error: true
+  run: uv run deptry . --known-first-party <package>
+- name: Duplication
+  continue-on-error: true
+  run: npx --yes jscpd <source roots> <test roots>
+```
+
+Add `coverage.xml` and `.coverage` to `.gitignore`.
 
 ## Report-mode commands
 

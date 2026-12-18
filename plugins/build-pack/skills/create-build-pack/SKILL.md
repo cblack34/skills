@@ -95,6 +95,8 @@ For a greenfield pack, copy:
 - `assets/engineering/code-quality.md` to `docs/engineering/`;
 - `assets/engineering/workflow.md` to `docs/engineering/`.
 
+For a Python stack, fill the tooling from [`assets/engineering/python.md`](assets/engineering/python.md#gate-and-ci-report-setup) instead of copying that file: its gate commands go character-identical into the `AGENTS.md` definition of done and `docs/acceptance.md`, and its settings, gate commands, and CI report steps into `workflow.md`'s CI specifics, for the CI bootstrap unit to install. For a stack with no language pack, ask in the interview for a formatter, linter, type checker, test runner, and coverage tool, and fill the same places from the answers.
+
 Ensure the repository has a `.gitignore` covering the Windows, macOS, Linux, VS Code, and JetBrains templates plus the stack's template names. Use the `gitignore` skill when it is installed. Otherwise fetch `https://www.toptal.com/developers/gitignore/api/windows,macos,linux,visualstudiocode,jetbrains+all,<stack>` and write it ahead of any existing rules so custom exceptions keep last-match precedence; confirm every requested template's `### Name ###` header appears in the response, since the defaults contribute rules even when a stack name is unknown, and check unfamiliar names against `https://www.toptal.com/developers/gitignore/api/list?format=lines` first. Project-specific paths are plain lines appended directly.
 
 For a completed-pack transition, copy `assets/templates/archive-README-template.md` into the archive as `README.md`, then resolve every placeholder and template comment from repository evidence.

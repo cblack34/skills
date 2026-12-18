@@ -43,7 +43,7 @@ Do not ask the user for facts current documentation can establish. Research them
 ## Round 4 — Final acceptance and authority
 
 - How will users recognize the complete outcome as successful?
-- Which automated commands and observable behaviors constitute final verification?
+- Which automated commands and observable behaviors constitute final verification? For a Python stack, the language pack's gate commands are the default; confirm only deviations. For a stack without a language pack, which formatter, linter, type checker, test runner, and coverage tool should CI run?
 - Which criteria require human judgment, external hardware, licensed software, or another environment?
 - Which decisions may the implementation agent make, and which require user approval?
 - Which delivery topology applies: (A) human merge of every independent PR to `main`; (B) agent squash-merge of leaf PRs to a feature spine followed by human merge of the spine PR to `main`; or (C) a dependency-ordered PR stack (`main <- PR1 <- PR2`) where each PR targets its predecessor and the human merges every PR bottom-up?
