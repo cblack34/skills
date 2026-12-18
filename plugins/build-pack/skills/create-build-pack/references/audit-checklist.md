@@ -29,7 +29,8 @@ Run after generation and before delivery. Fix findings, then re-run affected che
 - [ ] Stack names, contracts, constants, data ownership, and architecture boundaries agree across documents.
 - [ ] Research conclusions and open gates do not conflict with adopted design decisions.
 - [ ] Any priority rule resolves otherwise-conflicting instructions.
-- [ ] A new pack's definition of done contains every gate command in its stack's language pack (or the interview-selected gates when none exists), plus `lint-imports` for a Python pack with layering contracts; no CI report or Report tool is a gate (no coverage `fail_under`), and CI report steps cannot fail the job. An existing repository's verification policy is preserved; flag a gap and offer a constitution update instead of retrofitting.
+- [ ] A new pack's definition of done contains every gate command in its stack's language pack (or the interview-selected gates when none exists), plus `lint-imports` for a Python pack with layering contracts; no CI report or Report tool is a gate (no coverage `fail_under`), and CI report steps cannot fail the job. An existing repository's verification policy is preserved until the user adopts the retrofit in `retrofit.md`; until then, flag the gap and offer a constitution update.
+- [ ] For a retrofit, every ratcheted gate has a target, a baseline, and a may-only-shrink rule in `workflow.md`, and `AGENTS.md` asks first before loosening a baseline.
 - [ ] Every rule that departs from established practice states a reason that still holds and its retirement condition; flag each one that does not.
 
 ## D. Strategic coverage

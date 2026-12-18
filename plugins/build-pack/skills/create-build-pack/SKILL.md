@@ -59,7 +59,7 @@ Execution sub-agents own only their assigned concrete work. They surface unexpec
 
 ### 1. Read the references
 
-Read `references/doc-catalog.md` and `references/writing-rules.md` completely. Read `references/interview-guide.md` before interviewing and `references/audit-checklist.md` before auditing. Use the bundled templates and static assets rather than recreating them.
+Read `references/doc-catalog.md` and `references/writing-rules.md` completely. Read `references/interview-guide.md` before interviewing, and `references/audit-checklist.md` and `references/retrofit.md` before auditing. Use the bundled templates and static assets rather than recreating them.
 
 ### 2. Inspect the available evidence
 
@@ -119,6 +119,8 @@ For nontrivial work, recommend a short high-level order of capability areas or d
 ### 9. Audit the pack
 
 Run `references/audit-checklist.md`: cold-read integrity, reference integrity, cross-document consistency, scope-to-acceptance coverage, research/risk coverage, and the strategic/tactical boundary. Treat a failed item as a pack defect.
+
+For an existing repository whose stack has a language pack, also measure its CI and config against the pack's gates and propose how to close the gap, following `references/retrofit.md`.
 
 If tactical planning was explicitly requested, audit the strategic pack first, then audit the separate execution addendum for traceability. Never let a task plan redefine scope or final acceptance.
 

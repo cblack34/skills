@@ -20,7 +20,7 @@ All decisions below are agreed. Open items are listed after the table.
 | 8 | Reviewer agent | A sibling `codebase-reviewer` agent. The checklist moves out of `design-reviewer` into the standards file, so neither agent duplicates it. | A mode parameter on `design-reviewer`. One agent, but two input contracts in one prompt, and it stops today when no changed-file list is given. |
 | 9 | Uncle Bob vs. Arjan tie-breaks | `D-ABS` (Uncle Bob), `C-SMALL` (length is a smell, never a finding alone), `D-FUNC` (functions unless state or a Protocol) | Leave them to reviewer judgment. Reviewers then contradict each other. |
 
-Open until after the pilot: the ratchet mechanism per tool (retrofit mode), the TS tool picks, and where shared standards files live inside `build-pack` (see [Later](#later-changes-to-build-pack)).
+Open until after the pilot: the TS tool picks, and where shared standards files live inside `build-pack` (see [Later](#later-changes-to-build-pack)).
 
 ## How the parts fit
 
@@ -84,7 +84,7 @@ For a service with about 11,000 source lines and a test tree about 1.7 times tha
 
 ## Mechanical layer
 
-People should not spend review time on what a tool finds. The mechanical layer runs first, in one of two modes. Report-only runs the tools with no config or lockfile change, pulling missing tools ad hoc (`uv run --with pytest-cov`, `npx`), and feeds the output to steps 2 to 4. Gate adopts the tools in CI, which changes the target repo's config and needs approval. A review only ever uses report-only mode. Adopting gates is a follow-up PR the triage report can propose.
+People should not spend review time on what a tool finds. The mechanical layer runs first. `python.md` defines three modes: Gate (in CI, blocks a merge), CI report (in CI, shown on the PR, never blocks), and Report. Report runs the tools with no config or lockfile change, pulling missing tools ad hoc (`uv run --with pytest-cov`, `npx`), and feeds the output to steps 2 to 4. Adopting Gate or CI report in an existing repo changes its config and needs approval. A review only ever uses report-only mode. Adopting gates is a follow-up PR the triage report can propose.
 
 The table is a design snapshot; `python.md` is the source of truth for Python commands and modes.
 
@@ -104,11 +104,11 @@ The table is a design snapshot; `python.md` is the source of truth for Python co
 
 Keep hand-written boundary tests that enforce a semantic rule an import linter cannot express, such as "only one module sends non-GET HTTP to this API".
 
-Retrofitting a repo with existing violations needs a ratchet. Record today's violations as a baseline and gate only new ones, then shrink the baseline. The mechanism differs per tool and is not settled. `ruff --add-noqa` adds per-line suppressions, which repos that require a reason on every `noqa` reject. A shrinking `per-file-ignores` list is the likely alternative for ruff. `pyright` and coverage need their own answer.
+Retrofitting a repo with existing violations needs a ratchet. Record today's violations as a baseline and gate only new ones, then shrink the baseline. For Python, `python.md` names the mechanism per tool: per-line `# pyright: ignore[<rule>]` comments with a reason, plus `reportUnnecessaryTypeIgnoreComment`, for `pyright`, and `ruff --add-noqa` with a reason appended to each comment, plus `RUF100`, for a new ruff rule. Coverage is a CI report step and needs none. `create-build-pack`'s audit runs the retrofit (`references/retrofit.md`).
 
 ## Later: changes to build-pack
 
-The language pack is the seam the next `build-pack` change uses. `create-build-pack` reads it so a new pack's definition of done includes the gates from day one. A retrofit path reads it to audit an existing repo, then proposes a config PR with a ratchet; it most likely extends `create-build-pack`'s existing audit mode. `codebase-review` reads it for step 1. Three skills then read the standards files, so they may belong at the plugin root rather than inside `create-build-pack/assets/`; decide when the review skill is written.
+The language pack is the seam the next `build-pack` change uses. `create-build-pack` reads it so a new pack's definition of done includes the gates from day one. `create-build-pack`'s audit reads it to measure an existing repo and write a ratchet into its pack (`references/retrofit.md`). `codebase-review` reads it for step 1. Three skills then read the standards files, so they may belong at the plugin root rather than inside `create-build-pack/assets/`; decide when the review skill is written.
 
 Follow-ups for later PRs:
 
