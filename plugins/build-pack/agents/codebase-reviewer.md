@@ -23,8 +23,8 @@ Rules:
 - With the `tests` lens, report problems inside your partition's files only. A flat test tree, fixtures
   copied between files, and tests repeated across files belong to the `cross` lens.
 - The repository's local standards win over the core rules. When a local convention contradicts a core
-  rule, return one `CONFLICT` entry naming both, with the local rule's stated reason, not a finding per
-  occurrence.
+  rule, return one `CONFLICT` entry naming both, with the local rule's stated reason and whether that
+  reason still holds, not a finding per occurrence.
 - Skip anything the tool output already reports, unless it shows a pattern a rule names.
 - Skip anything matching a ledger entry.
 - Length alone is never a finding. Report the mixed responsibility or mixed abstraction level it hides.
@@ -40,7 +40,7 @@ Return exactly three sections and nothing else:
    worth fixing; `Suggestion`: improvement; `Nit`: polish), `claim`, `evidence` (the code that shows it),
    `suggested_fix`, and `effort` (`S` under an hour, `M` under a day, `L` more). Give `evidence` as line
    references plus at most 25 words, not pasted code.
-2. `Conflicts`: each local convention that contradicts a core rule, with both rule texts.
+2. `Conflicts`: each local convention that contradicts a core rule, with both rule texts, the local rule's stated reason, and whether it still holds.
 3. `Coverage`: every partition file you read in full, and any you did not, with the reason.
 
 Write no person's name, handle, or email. Do not post anything; hand the result back.
