@@ -35,6 +35,7 @@ Outcome: <Fix: first files to change | Codify: tool setting or rule text | Accep
 - Commit: <full SHA>. Partitions: <n source, n test>. Lenses: <per partition>.
 - Tools run: <tool: ran | skipped, reason>.
 - Files not reviewed: <path: reason, or "none">.
+- Unverified candidates: <`path:line` (rule): claim, for each Nit and each candidate of a batch that failed twice, or "none">.
 
 ## Appendix: pilot log
 
