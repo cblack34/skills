@@ -84,7 +84,7 @@ For a service with about 11,000 source lines and a test tree about 1.7 times tha
 
 ## Mechanical layer
 
-People should not spend review time on what a tool finds. The mechanical layer runs first, in one of two modes. Report-only runs the tools with no config or lockfile change, pulling missing tools ad hoc (`uv run --with pytest-cov`, `npx`), and feeds the output to steps 2 to 4. Gate adopts the tools in CI, which changes the target repo's config and needs approval. A review only ever uses report-only mode. Adopting gates is a follow-up PR the triage report can propose.
+People should not spend review time on what a tool finds. The mechanical layer runs first. `python.md` defines three modes: Gate (in CI, blocks a merge), CI report (in CI, shown on the PR, never blocks), and Report. Report runs the tools with no config or lockfile change, pulling missing tools ad hoc (`uv run --with pytest-cov`, `npx`), and feeds the output to steps 2 to 4. Adopting Gate or CI report in an existing repo changes its config and needs approval. A review only ever uses report-only mode. Adopting gates is a follow-up PR the triage report can propose.
 
 The table is a design snapshot; `python.md` is the source of truth for Python commands and modes.
 
