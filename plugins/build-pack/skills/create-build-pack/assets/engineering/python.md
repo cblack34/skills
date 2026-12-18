@@ -63,7 +63,7 @@ uv run pytest
 
 Add `uv run lint-imports` and `import-linter` to the dev group when the pack's architecture has layering rules; write them as `forbidden` contracts under `[tool.importlinter]`. `pythonpath` is what lets tests import helper modules by bare name; without it, `importlib` mode fails to collect them.
 
-CI report steps, after the gate steps in the same job. They never fail the job. The coverage upload needs the job or workflow to grant `permissions: {contents: read, code-quality: write}`, plus `pull-requests: read` when CI also runs on branch pushes:
+CI report steps, after the gate steps in the same job. They never fail the job. The coverage upload needs the job or workflow to grant `permissions: {contents: read, code-quality: write}`, plus `pull-requests: read` when CI also runs on branch pushes. Run the workflow on pull requests and on pushes to the default branch (`on: {pull_request: {}, push: {branches: [main]}}`): the PR's coverage comparison uses the default branch's last upload as its baseline, so without the push trigger there is nothing to compare against:
 
 ```yaml
 - name: Coverage
