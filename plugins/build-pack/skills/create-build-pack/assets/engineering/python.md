@@ -7,7 +7,7 @@ are judgment rules.
 Three modes. **Gate**: the tool runs in CI and the definition of done, and a failure blocks the merge.
 **CI report**: the tool runs in CI and shows its result on the PR, but never blocks. **Report**: the tool
 runs ad hoc (`uv run --with <tool> ...`) during a whole-codebase review only and changes no config.
-Moving a tool to a stricter mode in an existing repo is a config change that needs approval. A new
+Moving a tool to a stricter mode in an existing repo is a config change that needs approval; [`retrofit.md`](../../references/retrofit.md) describes how, with the [ratchets](#ratchets) below. A new
 pack adopts the Gate and CI report rows from day one; see [Gate and CI report setup](#gate-and-ci-report-setup).
 
 ## Tools and rule IDs
@@ -21,7 +21,7 @@ pack adopts the Gate and CI report rows from day one; see [Gate and CI report se
 | `C-TODO` | ruff `FIX`. It flags every `TODO` and `FIXME`, so ruff's `TD` format rules add nothing. | Gate |
 | `C-DEAD` | ruff `ERA001`, which can mistake a prose comment for code; suppress one with `# noqa: ERA001` and a reason. `vulture`, noisy on framework-registered names and pydantic fields. | Gate (ruff); report (`vulture`) |
 | `D-EDGE` | `import-linter` `forbidden` contracts, or an AST import test. import-linter also catches indirect import chains, which a direct-import test misses. | Gate |
-| Type safety | `pyright` with `typeCheckingMode = "standard"` and `strict = ["src"]`: strict on production code, standard on tests. In the two repos measured so far, untyped third-party libraries caused few strict errors; most came from the repo's own code: unannotated lambdas, empty literals, `Any` narrowing, and untyped `dict` handling (in one, 40 of 43 errors). For an untyped library, add its stubs package, or keep it behind one adapter module with a per-line ignore that gives the reason. In an existing repo, run this as a report until the baseline is cleared. | Gate (new); report (retrofit) |
+| Type safety | `pyright` with `typeCheckingMode = "standard"` and `strict = ["src"]`: strict on production code, standard on tests. In the two repos measured so far, untyped third-party libraries caused few strict errors; most came from the repo's own code: unannotated lambdas, empty literals, `Any` narrowing, and untyped `dict` handling (in one, 40 of 43 errors). For an untyped library, add its stubs package, or keep it behind one adapter module with a per-line ignore that gives the reason. In an existing repo, ratchet it; see [Ratchets](#ratchets). | Gate |
 | Unused dependencies | `deptry` | CI report |
 | `C-DRY` | `jscpd` | CI report |
 | Coverage | `pytest-cov`, posted on the PR as before and after. Happy-path tests that cover each boundary and failure once usually reach about 80%, so expect that level; a drop points to untested behaviour. No `fail_under`: chasing a number past that level is how agents pad the suite, against `T-HAPPY`. | CI report |
@@ -84,6 +84,14 @@ CI report steps, after the gate steps in the same job. They never fail the job. 
 ```
 
 Add `coverage.xml` and `.coverage` to `.gitignore`.
+
+## Ratchets
+
+For an existing repo whose violations do not fit one PR. Each ratchet gates new code at once and shrinks a recorded baseline. Tested with pyright 1.1.414 and ruff 0.17.6.
+
+- **pyright strict:** keep `typeCheckingMode = "standard"` and list the clean parts in `strict` (directories, files, or globs, relative to the `pyproject.toml` directory), growing it as each part is cleared until it reads `["src"]`. A new file under a listed directory is strict at once. The baseline is everything not yet listed. A misspelled path, or one outside `include` or inside `exclude`, silently checks nothing, so confirm each entry matches files pyright checks.
+- **A new ruff rule:** run `ruff check --add-noqa` with the new rule selected, then append a reason to each added comment (`# noqa: C901  gate baseline, see workflow.md`). Select `RUF100` so a suppression that no longer suppresses anything fails. The baseline is the count of those comments. Prefer this to `per-file-ignores`: a per-file entry also lets new violations into that file unnoticed, and ruff cannot detect a stale one.
+- **Coverage, `deptry`, `jscpd`:** CI report steps; no ratchet. For a driver loaded by URL rather than import (such as `postgresql+psycopg`), ignore it with a reason: `[tool.deptry.per_rule_ignores]` `DEP002 = ["psycopg"]`.
 
 ## Report-mode commands
 
