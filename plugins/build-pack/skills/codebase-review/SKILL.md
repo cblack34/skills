@@ -34,17 +34,18 @@ Export every tracked file at the commit into a throwaway snapshot, using a scrat
 
 ```bash
 mkdir -p "$OUT/src"
-PREFIX=$(git -C "$REPO" rev-parse --show-prefix)
-GIT_INDEX_FILE="$OUT/index" git -C "$REPO" read-tree "$SHA:$PREFIX"
-GIT_INDEX_FILE="$OUT/index" git -C "$REPO" --work-tree="$OUT/src" checkout-index -a
+TOP=$(git -C "$REPO" rev-parse --show-toplevel)
+ROOT="$OUT/src/$(git -C "$REPO" rev-parse --show-prefix)"
+GIT_INDEX_FILE="$OUT/index" git -C "$TOP" read-tree "$SHA"
+GIT_INDEX_FILE="$OUT/index" git -C "$TOP" --work-tree="$OUT/src" checkout-index -a
 ```
 
-From here on `$OUT/src` is the code root: read the local standards and the ledger from it, not from the repository. Run the report-mode commands in the language pack ([`python.md`](../create-build-pack/assets/engineering/python.md#report-mode-commands)) from `$OUT/src`, writing output to the output directory, so virtualenvs, caches, and bytecode land there and only committed files are scanned. Change nothing in the repository. Skip a tool that fails to run and record why. Run `mutmut` only on the top three source partitions after step 2, and only in a scratch copy of the snapshot, because it needs a `[tool.mutmut]` config. Tool output is input to the reviewers; it is not itself a finding list. A tool-reported problem becomes a finding only when it shows a pattern a rule names, such as duplication that crosses modules.
+The snapshot holds the whole repository; `$ROOT` is the reviewed tree inside it, which is `$OUT/src` itself unless the input was a subdirectory. From here on read only the snapshot, never the repository: the local standards from `$ROOT` and its ancestors up to `$OUT/src`, and the ledger from `$OUT/src`. Run the report-mode commands in the language pack ([`python.md`](../create-build-pack/assets/engineering/python.md#report-mode-commands)) from `$ROOT`, writing output to the output directory, so virtualenvs, caches, and bytecode land there and only committed files are scanned. Change nothing in the repository. Skip a tool that fails to run and record why. Run `mutmut` only on the top three source partitions after step 2, and only in a scratch copy of the snapshot, because it needs a `[tool.mutmut]` config. Tool output is input to the reviewers; it is not itself a finding list. A tool-reported problem becomes a finding only when it shows a pattern a rule names, such as duplication that crosses modules.
 
 ## 2. Map hotspots and partitions
 
 ```bash
-python3 "<skill dir>/scripts/map_repo.py" "$REPO" --rev "$SHA" --src "$OUT/src" --max-lines 2000 > "$OUT/partitions.json"
+python3 "<skill dir>/scripts/map_repo.py" "$REPO" --rev "$SHA" --src "$ROOT" --max-lines 2000 > "$OUT/partitions.json"
 ```
 
 It reads history from the repository at the SHA and line counts from the snapshot. It groups tracked source files by directory into partitions of about `--max-lines` lines (a single larger file stays whole), separates source from tests, and ranks each kind by lines times commits in the last 12 months (`rank_in_kind`).
@@ -68,13 +69,13 @@ Spawn one reviewer per partition and lens assignment, in parallel, each blind to
 2. Otherwise a fresh read-only subagent whose instructions are the body of `agents/codebase-reviewer.md` at the plugin root.
 3. Otherwise review the partitions one at a time in this context, and state that in the report.
 
-Build one shared prompt prefix and reuse it byte for byte: the snapshot path `$OUT/src` as the code root (reviewers and skeptics read code only there, never in the original checkout) and the SHA, the standards in precedence order with the local-to-core ID mapping, the ledger, a per-file summary of the tool output (counts by rule and file), and the path of the output directory so reviewers can grep the raw files. Put the partition's file list and its lens last; they are the only parts that vary. Run every reviewer synchronously and do not end the turn while one is outstanding. Run one round only.
+Build one shared prompt prefix and reuse it byte for byte: the snapshot path `$ROOT` as the code root (reviewers and skeptics read code only there, never in the original checkout) and the SHA, the standards in precedence order with the local-to-core ID mapping, the ledger, a per-file summary of the tool output (counts by rule and file), and the path of the output directory so reviewers can grep the raw files. Put the partition's file list and its lens last; they are the only parts that vary. Run every reviewer synchronously and do not end the turn while one is outstanding. Run one round only.
 
 ## 5. Verify
 
 Drop candidates that duplicate another reviewer's finding (same file, overlapping lines, same rule) or match a ledger entry (same `rule_id`, `path`, and enclosing symbol). Group the rest by file in batches of at most five. Give each batch one skeptic subagent (sonnet, read-only) with this instruction:
 
-> Try to refute each candidate. Read the cited code in full under `$OUT/src`, not the excerpt. Check the claim against the cited rule's actual text and against the repository's local standards. Return `CONFIRMED` with the evidence, or `KILLED` with the reason. When uncertain, kill it. A `Blocking` candidate needs the strongest evidence.
+> Try to refute each candidate. Read the cited code in full under `$ROOT`, not the excerpt. Check the claim against the cited rule's actual text and against the repository's local standards. Return `CONFIRMED` with the evidence, or `KILLED` with the reason. When uncertain, kill it. A `Blocking` candidate needs the strongest evidence.
 
 Keep only `CONFIRMED` findings. If a skeptic fails or runs out of turns, retry its batch once; if it fails again, report that batch's candidates as unverified, apart from the confirmed ones. Without subagents, apply the same instruction yourself, one batch at a time, and state in the report that verification was not independent. Count kills per lens for the report.
 
