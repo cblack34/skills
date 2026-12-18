@@ -18,13 +18,13 @@ Status: pilot draft. Python only. Record the pilot measurements in the report te
 
 ## Standards, local first
 
-Read the standards in this order. A later source fills gaps; it never overrides an earlier one.
+Read the standards in this order. A later source fills gaps; it overrides an earlier one only as the conflict rule below allows.
 
 1. The repository's own rules: `AGENTS.md` family, `CLAUDE.md`, `CONTRIBUTING.md`, `docs/engineering/code-quality.md` or any style guide, and the lint and type-check configs.
 2. The language pack: [`../create-build-pack/assets/engineering/python.md`](../create-build-pack/assets/engineering/python.md).
 3. The core rules: [`../create-build-pack/assets/engineering/code-quality.md`](../create-build-pack/assets/engineering/code-quality.md).
 
-Where a local rule has no ID, map it to the core ID it instantiates or give it a `P-<slug>` ID, and list the mapping in the report. Where a local convention contradicts a core rule, the local one wins; report the conflict once as a `CONFLICT` entry instead of a finding per occurrence. Record the local rule's stated reason and whether that reason still holds, so triage can decide whether the code or the rule should change. If the repository has no local standards, say so in the report.
+Where a local rule has no ID, map it to the core ID it instantiates or give it a `P-<slug>` ID, and list the mapping in the report. When a local rule contradicts a core rule, check the local rule's stated reason. If it is a concrete constraint that still holds, the local rule wins and the clash is reported once as a `CONFLICT`. If it has no reason, or the reason no longer holds, the rule itself is the finding. Report it as a theme whose fix is to change the rule, and let the maintainer decide. If the repository has no local standards, say so in the report.
 
 Read `docs/engineering/review-ledger.md` if it exists. Its entries are accepted findings: columns `rule_id`, `path`, `symbol`, `reason`, `accepted`. Ledger paths are relative to the repository root; for a subdirectory review, prefix finding paths with that subdirectory before matching or proposing an entry.
 

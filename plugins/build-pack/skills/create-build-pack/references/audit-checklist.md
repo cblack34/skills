@@ -29,6 +29,7 @@ Run after generation and before delivery. Fix findings, then re-run affected che
 - [ ] Stack names, contracts, constants, data ownership, and architecture boundaries agree across documents.
 - [ ] Research conclusions and open gates do not conflict with adopted design decisions.
 - [ ] Any priority rule resolves otherwise-conflicting instructions.
+- [ ] Every rule that departs from established practice states a reason that still holds and its retirement condition; flag each one that does not.
 
 ## D. Strategic coverage
 
