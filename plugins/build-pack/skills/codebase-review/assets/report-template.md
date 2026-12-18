@@ -16,9 +16,13 @@
 
 Outcome: <Fix: first files to change | Codify: tool setting or rule text | Accept: proposed ledger entry | Watch: what would change the call>.
 
+## Questions for the maintainer
+
+- <`DECISION` verdict: the claim, the requirement it depends on, and the choice to make>.
+
 ## Conflicts between local and core rules
 
-- <local rule> vs `<core ID>`: <which wins and why it is reported once>.
+- <local rule> vs `<core ID>`: <the local rule's stated reason, whether it still holds, and which should change>.
 
 ## Standards used
 
@@ -37,7 +41,8 @@ Outcome: <Fix: first files to change | Codify: tool setting or rule text | Accep
 | Measure | Value |
 | --- | --- |
 | Reviewer calls | |
-| Verifier calls | |
+| Verifier calls | <n, batch sizes> |
+| Unverified (Nits, failed batches) | |
 | Findings / killed, per lens | |
 | Wall time | |
 | Partitions a reviewer could not finish | |
